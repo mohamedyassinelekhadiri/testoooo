@@ -1,0 +1,31 @@
+name: Windows RDP via Tailscale
+
+on:
+  workflow_dispatch:
+
+jobs:
+  rdp:
+    runs-on: windows-latest
+    timeout-minutes: 355
+    steps:
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+
+      - name: Setup RDP User & Enable Remote Desktop
+        shell: powershell
+        env:
+          RDP_USER: ${{ secrets.RDP_USER }}
+          RDP_PASS: ${{ secrets.RDP_PASS }}
+        run: |
+          net user $env:RDP_USER $env:RDP_PASS /add /y
+          net localgroup Administrators $env:RDP_USER /add
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0 -Force
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          Write-Host "RDP is ready! Check your Tailscale app or Admin Console for the 100.x IP."
+
+      - name: Keep Session Alive
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 20700
